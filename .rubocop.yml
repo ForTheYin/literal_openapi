@@ -1,0 +1,75 @@
+# Self-contained rubocop config for the gem. Does NOT inherit from the parent
+# catch/.rubocop.yml — that config loads rails/rspec plugins we intentionally don't
+# depend on in the gem.
+inherit_mode:
+  merge: []
+  override: []
+
+AllCops:
+  TargetRubyVersion: 3.1
+  NewCops: disable
+  SuggestExtensions: false
+  Exclude:
+    - "vendor/**/*"
+    - "tmp/**/*"
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+# Allow longer specs and blocks.
+Metrics/BlockLength:
+  Enabled: false
+
+# The public API module header comments are fine.
+Style/Documentation:
+  Enabled: false
+
+# Sorbet-style :: in naming is common across literal gem internals.
+Naming/FileName:
+  Enabled: false
+
+# Adapters are intentionally dispatch tables (case/when over the full literal
+# type tree). Splitting them further would hurt readability.
+Metrics/AbcSize:
+  Exclude:
+    - "lib/literal/openapi/adapters/*.rb"
+    - "lib/literal/openapi/serializable.rb"
+
+Metrics/CyclomaticComplexity:
+  Exclude:
+    - "lib/literal/openapi/adapters/*.rb"
+
+Metrics/PerceivedComplexity:
+  Exclude:
+    - "lib/literal/openapi/adapters/*.rb"
+
+Metrics/MethodLength:
+  Exclude:
+    - "lib/literal/openapi/adapters/*.rb"
+    - "lib/literal/openapi/serializable.rb"
+
+Metrics/ClassLength:
+  Exclude:
+    - "lib/literal/openapi/adapters/*.rb"
+
+# `OpenAPI3_0` / `OpenAPI3_1` mirror Rails' versioned migration convention
+# (`Migration[7.0]`). Digit separators are part of the public API identifier.
+Naming/ClassAndModuleCamelCase:
+  Exclude:
+    - "lib/literal/openapi/adapters/open_api_3_0.rb"
+    - "lib/literal/openapi/adapters/open_api_3_1.rb"
+
+# `_Ref`, `_Ref?` follow the `literal` gem's DSL convention (`_Array`,
+# `_Nilable`, `_Boolean`, ...) which uses underscore-prefixed PascalCase for
+# type constructors. This is an intentional deviation from snake_case.
+Naming/MethodName:
+  Exclude:
+    - "lib/literal/openapi/types.rb"
+
+# RefType's `===` method is explicitly the behavior being tested.
+Style/CaseEquality:
+  Exclude:
+    - "spec/literal/openapi/types/ref_type_spec.rb"

@@ -1,0 +1,5 @@
+--force-color
+--format documentation
+--require simplecov
+--require spec_helper
+--profile
