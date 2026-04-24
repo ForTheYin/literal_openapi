@@ -34,7 +34,7 @@ module Literal
           extra_constraints = {}
           openapi_required = ::Set.new
           openapi_optional = ::Set.new
-          shim_managed = ::Set.new
+          openapi_managed = ::Set.new
           chain = []
           cursor = klass
           while cursor
@@ -45,11 +45,11 @@ module Literal
             extra_constraints.merge!(c.__openapi_constraints__)
             if c.respond_to?(:__openapi_required__)
               openapi_required.merge(c.__openapi_required__)
-              shim_managed.merge(c.__openapi_required__)
+              openapi_managed.merge(c.__openapi_required__)
             end
             if c.respond_to?(:__openapi_optional__)
               openapi_optional.merge(c.__openapi_optional__)
-              shim_managed.merge(c.__openapi_optional__)
+              openapi_managed.merge(c.__openapi_optional__)
             end
           end
 
@@ -68,7 +68,7 @@ module Literal
               schema["enum"] = prop.enum if prop.enum
               schema["format"] = prop.format if prop.format
               schema["items"] = schema["items"].merge("enum" => prop.items_enum) if prop.items_enum && schema["items"]
-              # Merge shim-provided OpenAPI constraints (minimum/maximum/pattern/etc.).
+              # Merge OpenAPI schema constraints (minimum/maximum/pattern/etc.).
               if (constraints = extra_constraints[prop.name])
                 constraints.each { |k, v| schema[k.to_s] = v }
               end
@@ -77,14 +77,15 @@ module Literal
             properties[prop.name.to_s] = schema
 
             # Required-set resolution:
-            #   - If the shim marked it optional → not required (honors `optional: true`)
-            #   - If the shim declared it at all → use the shim's required set (mirrors
-            #     easy_talk: everything declared is required unless optional: true)
-            #   - Else → fall back to literal's native prop.required? (defaults)
+            #   - Explicit `optional: true` → not required.
+            #   - Declared via `prop` at all → every declared prop is required
+            #     unless `optional: true` was passed (mirrors easy_talk default).
+            #   - Else → fall back to literal's native prop.required? (for props
+            #     registered without going through the Serializable prop override).
             is_required =
               if openapi_optional.include?(prop.name)
                 false
-              elsif shim_managed.include?(prop.name)
+              elsif openapi_managed.include?(prop.name)
                 openapi_required.include?(prop.name)
               else
                 prop.required?

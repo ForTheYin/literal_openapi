@@ -51,6 +51,43 @@ RSpec.describe Literal::Openapi::Serializable do
       instance = base_class.new(id: "abc")
       expect(instance.id).to eq("abc")
     end
+
+    it "registers the name in __openapi_required__ by default" do
+      base_class.prop :public_id, String
+      expect(base_class.__openapi_required__).to include(:public_id)
+      expect(base_class.__openapi_optional__).not_to include(:public_id)
+    end
+
+    it "registers the name in __openapi_optional__ when optional: true" do
+      base_class.prop :nickname, String, optional: true
+      expect(base_class.__openapi_optional__).to include(:nickname)
+      expect(base_class.__openapi_required__).not_to include(:nickname)
+    end
+
+    it "strips optional: before forwarding to literal's prop" do
+      expect { base_class.prop :nickname, String, optional: true }.not_to raise_error
+    end
+
+    it "stashes OpenAPI constraint kwargs on __openapi_constraints__" do
+      base_class.prop :http_status, Integer, minimum: 100, maximum: 599
+      expect(base_class.__openapi_constraints__[:http_status]).to eq(minimum: 100, maximum: 599)
+    end
+
+    it "strips constraint kwargs before forwarding to literal's prop" do
+      expect { base_class.prop :code, String, pattern: /^[A-Z]+$/, max_length: 10 }.not_to raise_error
+    end
+
+    it "emits constraints in the generated schema" do
+      base_class.prop :http_status, Integer, minimum: 100, maximum: 599
+      schema = base_class.openapi_schema
+      expect(schema["properties"]["http_status"]).to include("minimum" => 100, "maximum" => 599)
+    end
+
+    it "keeps prop marked required even when default: is set" do
+      base_class.prop :http_status, Integer, default: 200
+      schema = base_class.openapi_schema
+      expect(schema["required"]).to include("http_status")
+    end
   end
 
   describe ".openapi_schema" do

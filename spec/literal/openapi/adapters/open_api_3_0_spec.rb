@@ -154,23 +154,20 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
         expect(schema["additionalProperties"]).to be(false)
       end
 
-      it "puts non-nilable props in required" do
-        expect(schema["required"]).to include("public_id", "status")
-      end
-
-      it "excludes nilable props from required" do
-        expect(schema["required"]).not_to include("email")
+      it "puts every declared prop in required by default" do
+        expect(schema["required"]).to include("public_id", "status", "email")
       end
     end
 
-    context "when __openapi_required__ contains a prop" do
+    context "when a prop is declared with optional: true" do
       before do
-        serializer.prop :email, serializer._Nilable(String)
-        serializer.__openapi_required__ << :email
+        serializer.prop :public_id, String
+        serializer.prop :nickname, String, optional: true
       end
 
-      it "adds it to required regardless of nilability" do
-        expect(schema["required"]).to include("email")
+      it "excludes the optional prop from required" do
+        expect(schema["required"]).to include("public_id")
+        expect(schema["required"]).not_to include("nickname")
       end
     end
 

@@ -35,27 +35,38 @@ module Literal
         # forwarding to Literal::Properties#prop.
         OPENAPI_PROP_KWARGS = %i[enum format items_enum].freeze
 
+        # Schema constraints that map directly to OpenAPI keywords. Stripped
+        # from `prop` kwargs, stashed on the class, and merged into the
+        # property schema at build time.
+        OPENAPI_CONSTRAINT_KWARGS = %i[
+          minimum maximum exclusive_minimum exclusive_maximum multiple_of
+          min_length max_length pattern
+          min_items max_items unique_items
+          min_properties max_properties
+          const examples
+        ].freeze
+
         def __literal_property_class__
           Literal::Openapi::Property
         end
 
-        # Per-class set of property names that should appear in `required`
-        # regardless of nilability. Populated by the EasyTalk compat shim to
-        # mirror easy_talk's "everything declared is required" behavior.
+        # Per-class set of property names that should appear in `required`.
+        # Populated automatically by `prop` (unless `optional: true` was
+        # passed). Mirrors easy_talk's "everything declared is required" semantic.
         def __openapi_required__
           @__openapi_required__ ||= ::Set.new
         end
 
-        # Per-class set of property names that should NOT appear in `required`
-        # even if nilable/required-by-default. Populated by the shim when a
-        # property is declared with `optional: true`.
+        # Per-class set of property names declared with `optional: true`.
+        # These are omitted from the emitted `required` list regardless of
+        # runtime nilability or defaults.
         def __openapi_optional__
           @__openapi_optional__ ||= ::Set.new
         end
 
         # Per-class map of property-name → extra schema constraints (minimum,
-        # maximum, pattern, etc.). Populated by the EasyTalk compat shim and
-        # merged into the property schema at build time.
+        # maximum, pattern, etc.). Populated by `prop` when constraint kwargs
+        # are passed, and merged into the property schema at build time.
         def __openapi_constraints__
           @__openapi_constraints__ ||= {}
         end
@@ -84,14 +95,20 @@ module Literal
           instance.build_schema(self)
         end
 
-        # Override Literal::Properties#prop to accept enum:, format:, items_enum:.
-        # Strips those kwargs, forwards the rest to super (which creates a
-        # Literal::Openapi::Property via __literal_property_class__), then tags
-        # the created property with the OpenAPI extras.
+        # Override Literal::Properties#prop to accept OpenAPI-specific kwargs
+        # (enum, format, items_enum, optional, schema constraints). Strips
+        # those kwargs, forwards the rest to super (which creates a
+        # Literal::Openapi::Property via __literal_property_class__), then
+        # tags the created property with the OpenAPI extras and registers
+        # the name in the required/optional/constraints sets.
         def prop(name, type, kind = :keyword, **kwargs, &coercion)
+          optional = kwargs.delete(:optional)
           enum = kwargs.delete(:enum)
           format = kwargs.delete(:format)
           items_enum = kwargs.delete(:items_enum)
+          constraints = OPENAPI_CONSTRAINT_KWARGS.each_with_object({}) do |k, h|
+            h[k] = kwargs.delete(k) if kwargs.key?(k)
+          end
 
           effective_type =
             if enum
@@ -100,7 +117,17 @@ module Literal
                 message: "enum(#{enum_values.inspect})",
                 block: ->(v) { enum_values.include?(v) }
               )
-              Literal::Types::IntersectionType.new([type, predicate])
+              # When the declared type is nilable, apply the enum predicate only
+              # to the non-nil inner type so that nil stays acceptable. Otherwise
+              # `_Nilable(String) & enum(...)` would reject nil (predicate fails
+              # because nil isn't in the enum), which contradicts the nilability.
+              if type.is_a?(Literal::Types::NilableType)
+                Literal::Types::NilableType.new(
+                  Literal::Types::IntersectionType.new([type.type, predicate])
+                )
+              else
+                Literal::Types::IntersectionType.new([type, predicate])
+              end
             else
               type
             end
@@ -111,6 +138,13 @@ module Literal
           property.instance_variable_set(:@enum, enum) if enum
           property.instance_variable_set(:@format, format) if format
           property.instance_variable_set(:@items_enum, items_enum) if items_enum
+
+          if optional
+            __openapi_optional__ << name
+          else
+            __openapi_required__ << name
+          end
+          __openapi_constraints__[name] = constraints if constraints.any?
 
           name
         end
