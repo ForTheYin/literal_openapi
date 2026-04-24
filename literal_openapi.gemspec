@@ -4,7 +4,7 @@ require_relative "lib/literal/openapi/version"
 
 Gem::Specification.new do |spec|
   spec.name = "literal_openapi"
-  spec.version = Literal::Openapi::VERSION
+  spec.version = Literal::OpenAPI::VERSION
   spec.authors = ["Andy Yin"]
   spec.email = ["dev@fortheyin.com"]
 

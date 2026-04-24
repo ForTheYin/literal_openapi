@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
+RSpec.describe Literal::OpenAPI::Adapters::OpenAPI3_0 do
   subject(:adapter) { described_class.new }
 
   let(:serializer) do
     Class.new do
-      include Literal::Openapi::Serializable
+      include Literal::OpenAPI::Serializable
       def self.name = "FooSerializer"
     end
   end
@@ -93,7 +93,7 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
     context "with _Ref(AccountSerializer)" do
       let(:account_serializer) do
         Class.new do
-          include Literal::Openapi::Serializable
+          include Literal::OpenAPI::Serializable
           def self.name = "Bank::AccountSerializer"
         end
       end
@@ -105,7 +105,7 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
     context "with _Array(_Ref(X))" do
       let(:account_serializer) do
         Class.new do
-          include Literal::Openapi::Serializable
+          include Literal::OpenAPI::Serializable
           def self.name = "AccountSerializer"
         end
       end
@@ -123,7 +123,7 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
       let(:type) { Class.new }
 
       it "raises UnknownTypeError" do
-        expect { subject }.to raise_error(Literal::Openapi::UnknownTypeError, /not in PRIMITIVE_MAP/)
+        expect { subject }.to raise_error(Literal::OpenAPI::UnknownTypeError, /not in PRIMITIVE_MAP/)
       end
     end
   end
@@ -225,7 +225,7 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
 
     it "raises for anonymous classes" do
       klass = Class.new { def self.name = nil }
-      expect { adapter.schema_name(klass) }.to raise_error(Literal::Openapi::Error, /Anonymous/)
+      expect { adapter.schema_name(klass) }.to raise_error(Literal::OpenAPI::Error, /Anonymous/)
     end
   end
 end

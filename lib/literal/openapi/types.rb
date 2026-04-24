@@ -4,10 +4,10 @@
 # Extended into Serializable classes so `_Ref(...)` is available alongside
 # `_Array`, `_Nilable`, `_Boolean`, etc.
 module Literal
-  module Openapi
+  module OpenAPI
     module Types
       def _Ref(klass)
-        Literal::Openapi::Types::RefType.new(klass)
+        Literal::OpenAPI::Types::RefType.new(klass)
       end
 
       def _Ref?(klass)

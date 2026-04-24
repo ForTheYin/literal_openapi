@@ -3,11 +3,11 @@
 require "date"
 require "time"
 
-# Abstract base adapter that converts a Literal::Openapi::Serializable class
+# Abstract base adapter that converts a Literal::OpenAPI::Serializable class
 # into an OpenAPI schema hash. Subclasses override the version-specific
 # nullability handling (`convert_nilable`, `convert_union` helpers).
 module Literal
-  module Openapi
+  module OpenAPI
     module Adapters
       class BaseAdapter
         PRIMITIVE_MAP = {
@@ -56,11 +56,11 @@ module Literal
           klass.literal_properties.each do |prop|
             schema = convert_type(prop.type)
 
-            # Easy_talk drops siblings (description/format/etc.) on $ref-bearing
-            # schemas. This is because OpenAPI 3.0 ignores them. Two forms count:
+            # Drop siblings (description/format/etc.) on $ref-bearing schemas —
+            # OpenAPI 3.0 ignores them. Two shapes count as "ref-bearing":
             #   1. Pure `{ "$ref" => "..." }`
             #   2. `{ "anyOf" => [{ "$ref" => "..." }, { "type" => "null" }] }`
-            #      (our nilable-ref shape for 3.0)
+            #      (the nilable-ref shape emitted by the 3.0 adapter)
             ref_shape = ref_schema?(schema)
 
             unless ref_shape
@@ -79,7 +79,7 @@ module Literal
             # Required-set resolution:
             #   - Explicit `optional: true` → not required.
             #   - Declared via `prop` at all → every declared prop is required
-            #     unless `optional: true` was passed (mirrors easy_talk default).
+            #     unless `optional: true` was passed.
             #   - Else → fall back to literal's native prop.required? (for props
             #     registered without going through the Serializable prop override).
             is_required =
@@ -94,7 +94,7 @@ module Literal
           end
 
           result = { "type" => "object" }
-          # Match easy_talk: omit empty `properties` key entirely.
+          # Omit empty `properties` key entirely to keep output compact.
           result["properties"] = properties unless properties.empty?
           result["additionalProperties"] = klass.openapi_additional_properties_value
           result["required"] = required unless required.empty?
@@ -106,7 +106,7 @@ module Literal
 
         def convert_type(type)
           case type
-          when Literal::Openapi::Types::RefType
+          when Literal::OpenAPI::Types::RefType
             convert_ref(type)
           when Literal::Types::NilableType
             convert_nilable(type)
@@ -128,7 +128,7 @@ module Literal
             # Intersection is used by enum-wrapping; convert the first non-predicate member.
             non_predicate = type.types.reject { |t| t.is_a?(Literal::Types::PredicateType) }
             if non_predicate.empty?
-              raise Literal::Openapi::UnknownTypeError,
+              raise Literal::OpenAPI::UnknownTypeError,
                     "IntersectionType must have a concrete member"
             end
 
@@ -138,7 +138,7 @@ module Literal
           when Module
             convert_primitive(type)
           else
-            raise Literal::Openapi::UnknownTypeError, "Cannot convert #{type.inspect} (#{type.class})"
+            raise Literal::OpenAPI::UnknownTypeError, "Cannot convert #{type.inspect} (#{type.class})"
           end
         end
 
@@ -171,9 +171,9 @@ module Literal
         end
 
         def convert_class_type(type)
-          # _Class(X) — back-compat with serializer classes: if X looks like a
-          # Serializable, treat it as a ref. Otherwise emit a plain object.
-          if type.type.respond_to?(:openapi_schema) || type.type.respond_to?(:literal_json_schema)
+          # `_Class(X)` — if X is a Serializable, treat it as a ref.
+          # Otherwise emit a plain object.
+          if type.type.respond_to?(:openapi_schema)
             { "$ref" => "#/components/schemas/#{schema_name(type.type)}" }
           else
             { "type" => "object" }
@@ -184,16 +184,12 @@ module Literal
           mapped = PRIMITIVE_MAP[klass]
           return mapped.dup if mapped
 
-          # A bare serializer class (not wrapped in _Ref) inlines its schema. This
-          # matches easy_talk's behavior for `T::Array[Foo]` where Foo is a class
-          # that responds to schema generation. Use _Ref (in-gem) or T::Class[X]
-          # (in-shim) to emit a `$ref` instead.
+          # A bare serializer class (not wrapped in _Ref) inlines its schema.
+          # Use `_Ref(X)` in a `prop` declaration to emit a `$ref` instead.
           if klass.respond_to?(:openapi_schema)
             inline_schema(klass)
-          elsif klass.respond_to?(:literal_json_schema)
-            klass.literal_json_schema
           else
-            raise Literal::Openapi::UnknownTypeError,
+            raise Literal::OpenAPI::UnknownTypeError,
                   "Cannot convert #{klass.inspect} — not in PRIMITIVE_MAP and no openapi_schema method."
           end
         end
@@ -204,13 +200,14 @@ module Literal
 
         def schema_name(klass)
           name = klass.name
-          raise Literal::Openapi::Error, "Anonymous class #{klass.inspect} cannot be ref'd" if name.nil?
+          raise Literal::OpenAPI::Error, "Anonymous class #{klass.inspect} cannot be ref'd" if name.nil?
 
           name.gsub("::", ".").delete_suffix("Serializer")
         end
 
         # Detect whether a converted schema is a $ref (pure or wrapped in an
-        # anyOf-null). These drop sibling keys in easy_talk's output.
+        # anyOf-null). These shapes drop sibling keys in the emitted output
+        # because OpenAPI 3.0 forbids siblings on `$ref`.
         def ref_schema?(schema)
           return false unless schema.is_a?(::Hash)
           return true if schema.keys == ["$ref"]
@@ -221,10 +218,10 @@ module Literal
           any_of.any? { |m| m.is_a?(::Hash) && m.key?("$ref") }
         end
 
-        # Property-key order used by easy_talk's YAML output. Puts type+content first,
-        # with nullable LAST. Any keys not in this list preserve their insertion order
-        # immediately before nullable. YAML diffing against existing schemas requires
-        # this exact sequence.
+        # Canonical property-key order for emitted schemas. Puts type + content
+        # first, with nullable LAST. Any keys not in this list preserve their
+        # insertion order immediately before nullable. Keeping this deterministic
+        # lets downstream consumers diff schema YAML reliably.
         PROPERTY_KEY_ORDER = %w[
           type format items $ref
           properties additionalProperties required

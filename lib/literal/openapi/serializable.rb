@@ -3,7 +3,7 @@
 # Mixin that turns a class into an OpenAPI-documentable serializer.
 #
 #   class ConnectionSerializer
-#     include Literal::Openapi::Serializable
+#     include Literal::OpenAPI::Serializable
 #
 #     prop :public_id, String, description: "The public ID."
 #     prop :status, String, enum: %w[ok error], description: "Status."
@@ -16,17 +16,17 @@
 # The mixin:
 # 1. Extends Literal::Properties (gives the `prop` DSL)
 # 2. Includes Literal::Types (gives _Array, _Nilable, _Boolean, etc.)
-# 3. Extends Literal::Openapi::Types (gives _Ref)
+# 3. Extends Literal::OpenAPI::Types (gives _Ref)
 # 4. Overrides `prop` to accept enum:/format:/items_enum: without patching
 #    literal (strips the extras, calls super, then tags the created property).
 # 5. Exposes .openapi_schema(adapter:) for schema generation.
 module Literal
-  module Openapi
+  module OpenAPI
     module Serializable
       def self.included(base)
         base.extend(Literal::Properties)
         base.include(Literal::Types)
-        base.extend(Literal::Openapi::Types)
+        base.extend(Literal::OpenAPI::Types)
         base.extend(ClassMethods)
       end
 
@@ -47,12 +47,12 @@ module Literal
         ].freeze
 
         def __literal_property_class__
-          Literal::Openapi::Property
+          Literal::OpenAPI::Property
         end
 
         # Per-class set of property names that should appear in `required`.
-        # Populated automatically by `prop` (unless `optional: true` was
-        # passed). Mirrors easy_talk's "everything declared is required" semantic.
+        # Populated automatically by `prop` unless `optional: true` was passed —
+        # every declared prop is required by default.
         def __openapi_required__
           @__openapi_required__ ||= ::Set.new
         end
@@ -71,8 +71,8 @@ module Literal
           @__openapi_constraints__ ||= {}
         end
 
-        # Schema-level description (easy_talk `description "..."` in define_schema
-        # block). Populated by the shim, emitted at build time.
+        # Schema-level description for the class. Emitted at the top level of
+        # the generated object schema. Call with no args to read.
         def openapi_description(value = nil)
           @openapi_description = value unless value.nil?
           @openapi_description if instance_variable_defined?(:@openapi_description)
@@ -90,7 +90,7 @@ module Literal
           false
         end
 
-        def openapi_schema(adapter: Literal::Openapi::OpenAPI["3.0"])
+        def openapi_schema(adapter: Literal::OpenAPI["3.0"])
           instance = adapter.is_a?(Class) ? adapter.new : adapter
           instance.build_schema(self)
         end
@@ -98,9 +98,10 @@ module Literal
         # Override Literal::Properties#prop to accept OpenAPI-specific kwargs
         # (enum, format, items_enum, optional, schema constraints). Strips
         # those kwargs, forwards the rest to super (which creates a
-        # Literal::Openapi::Property via __literal_property_class__), then
+        # Literal::OpenAPI::Property via __literal_property_class__), then
         # tags the created property with the OpenAPI extras and registers
         # the name in the required/optional/constraints sets.
+        # rubocop:disable Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
         def prop(name, type, kind = :keyword, **kwargs, &coercion)
           optional = kwargs.delete(:optional)
           enum = kwargs.delete(:enum)
@@ -148,6 +149,7 @@ module Literal
 
           name
         end
+        # rubocop:enable Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
       end
     end
   end

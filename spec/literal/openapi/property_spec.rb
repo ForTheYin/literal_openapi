@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-RSpec.describe Literal::Openapi::Property do
+RSpec.describe Literal::OpenAPI::Property do
   let(:serializer_class) do
     Class.new do
-      include Literal::Openapi::Serializable
+      include Literal::OpenAPI::Serializable
     end
   end
 

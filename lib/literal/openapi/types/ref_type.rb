@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# A reference to another Literal::Openapi::Serializable class.
+# A reference to another Literal::OpenAPI::Serializable class.
 #
 # Runtime: validates via `@type === value` (i.e. value.is_a?(@type)).
 # Schema generation: adapters read #type and emit a `$ref` to its schema.
@@ -8,7 +8,7 @@
 # Usage inside a Serializable class:
 #   prop :accounts, _Array(_Ref(Bank::AccountSerializer))
 module Literal
-  module Openapi
+  module OpenAPI
     module Types
       class RefType
         include Literal::Type
@@ -25,7 +25,7 @@ module Literal
         end
 
         def ==(other)
-          other.is_a?(Literal::Openapi::Types::RefType) && other.type == @type
+          other.is_a?(Literal::OpenAPI::Types::RefType) && other.type == @type
         end
 
         alias eql? ==

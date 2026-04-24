@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Literal::Openapi::Types::RefType do
+RSpec.describe Literal::OpenAPI::Types::RefType do
   subject(:ref) { described_class.new(klass) }
 
   let(:klass) do

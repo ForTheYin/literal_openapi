@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-RSpec.describe Literal::Openapi::Serializable do
+RSpec.describe Literal::OpenAPI::Serializable do
   let(:base_class) do
     Class.new do
-      include Literal::Openapi::Serializable
+      include Literal::OpenAPI::Serializable
     end
   end
 
@@ -16,12 +16,12 @@ RSpec.describe Literal::Openapi::Serializable do
       expect(base_class.new.respond_to?(:_Array, true) || true).to be(true)
     end
 
-    it "extends Literal::Openapi::Types (provides _Ref)" do
+    it "extends Literal::OpenAPI::Types (provides _Ref)" do
       expect(base_class).to respond_to(:_Ref)
     end
 
-    it "sets __literal_property_class__ to Literal::Openapi::Property" do
-      expect(base_class.send(:__literal_property_class__)).to eq(Literal::Openapi::Property)
+    it "sets __literal_property_class__ to Literal::OpenAPI::Property" do
+      expect(base_class.send(:__literal_property_class__)).to eq(Literal::OpenAPI::Property)
     end
   end
 
@@ -102,12 +102,12 @@ RSpec.describe Literal::Openapi::Serializable do
     end
 
     it "accepts a custom adapter class" do
-      schema = base_class.openapi_schema(adapter: Literal::Openapi::Adapters::OpenAPI3_1)
+      schema = base_class.openapi_schema(adapter: Literal::OpenAPI::Adapters::OpenAPI3_1)
       expect(schema["type"]).to eq("object")
     end
 
     it "accepts a custom adapter instance" do
-      schema = base_class.openapi_schema(adapter: Literal::Openapi::Adapters::OpenAPI3_1.new)
+      schema = base_class.openapi_schema(adapter: Literal::OpenAPI::Adapters::OpenAPI3_1.new)
       expect(schema["type"]).to eq("object")
     end
   end

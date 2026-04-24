@@ -3,10 +3,10 @@
 # A property enriched with OpenAPI-specific metadata.
 #
 # The `enum`, `format`, and `items_enum` attributes are set by
-# Literal::Openapi::Serializable#prop via instance_variable_set after the
+# Literal::OpenAPI::Serializable#prop via instance_variable_set after the
 # property is created. The base Literal::Property constructor is unchanged.
 module Literal
-  module Openapi
+  module OpenAPI
     class Property < Literal::Property
       attr_reader :enum, :format, :items_enum
     end

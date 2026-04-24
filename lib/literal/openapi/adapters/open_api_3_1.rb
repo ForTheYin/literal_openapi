@@ -6,9 +6,9 @@
 # This is a skeleton. Full 3.1 support (const, $defs, JSON Schema superset)
 # is deferred.
 module Literal
-  module Openapi
+  module OpenAPI
     module Adapters
-      class OpenAPI3_1 < Literal::Openapi::Adapters::OpenAPI3_0
+      class OpenAPI3_1 < Literal::OpenAPI::Adapters::OpenAPI3_0
         def convert_nilable(type)
           base = convert_type(type.type)
           base_type = base["type"]

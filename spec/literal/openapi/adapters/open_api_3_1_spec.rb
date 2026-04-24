@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-RSpec.describe Literal::Openapi::Adapters::OpenAPI3_1 do
+RSpec.describe Literal::OpenAPI::Adapters::OpenAPI3_1 do
   subject(:adapter) { described_class.new }
 
   let(:serializer) do
     Class.new do
-      include Literal::Openapi::Serializable
+      include Literal::OpenAPI::Serializable
       def self.name = "FooSerializer"
     end
   end
@@ -35,7 +35,7 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_1 do
     context "with NilableType wrapping a RefType" do
       let(:account_serializer) do
         Class.new do
-          include Literal::Openapi::Serializable
+          include Literal::OpenAPI::Serializable
           def self.name = "AccountSerializer"
         end
       end
