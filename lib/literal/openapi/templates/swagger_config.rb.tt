@@ -1,0 +1,61 @@
+# frozen_string_literal: true
+
+# Installed by `bin/rails openapi:swagger_routes:install`.
+# Edit this file to customize rswag's openapi config for your app.
+
+RSpec.configure do |config|
+  # Specify a root folder where Swagger JSON files are generated
+  # NOTE: If you're using the rswag-api to serve API descriptions, you'll need
+  # to ensure that it's configured to serve Swagger from the same folder
+  config.openapi_root = Rails.root.join("openapi").to_s
+
+  # Load schema files
+  schemas_path = Rails.root.join("openapi/schemas")
+  schemas = {}
+
+  Dir.glob(schemas_path.join("**/*.yml")).each do |file|
+    schema = YAML.load_file(file)
+    schemas.merge!(schema)
+  end
+
+  # Define one or more Swagger documents and provide global metadata for each one
+  # When you run the 'rswag:specs:swaggerize' rake task, the complete Swagger will
+  # be generated at the provided relative path under openapi_root
+  # By default, the operations defined in spec files are added to the first
+  # document below. You can override this behavior by adding an openapi_spec tag to the
+  # root example_group in your specs, e.g. describe '...', openapi_spec: 'v2/swagger.json'
+  config.openapi_specs = {
+    "swagger.yaml" => {
+      openapi:    "3.0.3",
+      info:       {
+        title:   "Routes",
+        version: "v1"
+      },
+      paths:      {},
+      components: {
+        schemas: schemas.sort.to_h
+      },
+      servers:    [
+        {
+          url:       "{scheme}://{defaultHost}",
+          variables: {
+            scheme:      {
+              default: "http",
+              enum:    %w[http https]
+            },
+            defaultHost: {
+              default: "localhost:3000"
+            }
+          }
+        }
+      ]
+    }
+  }
+
+  # Specify the format of the output Swagger file when running 'rswag:specs:swaggerize'.
+  # The openapi_specs configuration option has the filename including format in
+  # the key, this may want to be changed to avoid putting yaml in json files.
+  # Defaults to json. Accepts ':json' and ':yaml'.
+  config.openapi_format = :yaml
+  config.openapi_strict_schema_validation = true
+end

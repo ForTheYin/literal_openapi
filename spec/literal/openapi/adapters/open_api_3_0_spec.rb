@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
+RSpec.describe Literal::OpenAPI::Adapters::OpenAPI3_0 do
   subject(:adapter) { described_class.new }
 
   let(:serializer) do
     Class.new do
-      include Literal::Openapi::Serializable
+      include Literal::OpenAPI::Serializable
       def self.name = "FooSerializer"
     end
   end
@@ -93,7 +93,7 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
     context "with _Ref(AccountSerializer)" do
       let(:account_serializer) do
         Class.new do
-          include Literal::Openapi::Serializable
+          include Literal::OpenAPI::Serializable
           def self.name = "Bank::AccountSerializer"
         end
       end
@@ -105,7 +105,7 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
     context "with _Array(_Ref(X))" do
       let(:account_serializer) do
         Class.new do
-          include Literal::Openapi::Serializable
+          include Literal::OpenAPI::Serializable
           def self.name = "AccountSerializer"
         end
       end
@@ -123,7 +123,7 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
       let(:type) { Class.new }
 
       it "raises UnknownTypeError" do
-        expect { subject }.to raise_error(Literal::Openapi::UnknownTypeError, /not in PRIMITIVE_MAP/)
+        expect { subject }.to raise_error(Literal::OpenAPI::UnknownTypeError, /not in PRIMITIVE_MAP/)
       end
     end
   end
@@ -154,23 +154,20 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
         expect(schema["additionalProperties"]).to be(false)
       end
 
-      it "puts non-nilable props in required" do
-        expect(schema["required"]).to include("public_id", "status")
-      end
-
-      it "excludes nilable props from required" do
-        expect(schema["required"]).not_to include("email")
+      it "puts every declared prop in required by default" do
+        expect(schema["required"]).to include("public_id", "status", "email")
       end
     end
 
-    context "when __openapi_required__ contains a prop" do
+    context "when a prop is declared with optional: true" do
       before do
-        serializer.prop :email, serializer._Nilable(String)
-        serializer.__openapi_required__ << :email
+        serializer.prop :public_id, String
+        serializer.prop :nickname, String, optional: true
       end
 
-      it "adds it to required regardless of nilability" do
-        expect(schema["required"]).to include("email")
+      it "excludes the optional prop from required" do
+        expect(schema["required"]).to include("public_id")
+        expect(schema["required"]).not_to include("nickname")
       end
     end
 
@@ -213,6 +210,33 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
         expect(schema["properties"]["tags"]["items"]).to eq({ "type" => "string", "enum" => %w[red blue] })
       end
     end
+
+    context "with a mutually-recursive inline serializer graph" do
+      # Two classes that reference each other with bare (non-_Ref) props.
+      # Without cycle detection the adapter recurses forever and blows the
+      # stack. With cycle detection it raises a clear error naming the cycle.
+      let(:a_class) do
+        Class.new do
+          include Literal::OpenAPI::Serializable
+          def self.name = "CycleA"
+        end
+      end
+      let(:b_class) do
+        Class.new do
+          include Literal::OpenAPI::Serializable
+          def self.name = "CycleB"
+        end
+      end
+
+      before do
+        a_class.prop :b, b_class
+        b_class.prop :a, a_class
+      end
+
+      it "raises Literal::OpenAPI::Error instead of stack-overflowing" do
+        expect { adapter.build_schema(a_class) }.to raise_error(Literal::OpenAPI::Error, /Cycle detected/)
+      end
+    end
   end
 
   describe "#schema_name" do
@@ -228,7 +252,7 @@ RSpec.describe Literal::Openapi::Adapters::OpenAPI3_0 do
 
     it "raises for anonymous classes" do
       klass = Class.new { def self.name = nil }
-      expect { adapter.schema_name(klass) }.to raise_error(Literal::Openapi::Error, /Anonymous/)
+      expect { adapter.schema_name(klass) }.to raise_error(Literal::OpenAPI::Error, /Anonymous/)
     end
   end
 end

@@ -1,4 +1,4 @@
-# Literal::Openapi
+# Literal::OpenAPI
 
 Generate OpenAPI 3.0 / 3.1 schemas from classes annotated with the
 [`literal`](https://github.com/joeldrapper/literal) gem's type system. Converts
@@ -17,12 +17,12 @@ Then run `bundle install`.
 
 ## Usage
 
-Include `Literal::Openapi::Serializable` into any class to make it
+Include `Literal::OpenAPI::Serializable` into any class to make it
 OpenAPI-documentable:
 
 ```ruby
 class ConnectionSerializer
-  include Literal::Openapi::Serializable
+  include Literal::OpenAPI::Serializable
 
   prop :public_id, String, description: "The public ID."
   prop :status, String, enum: %w[ok error], description: "Status."
@@ -36,11 +36,17 @@ ConnectionSerializer.openapi_schema
 
 ### Adapters
 
-Pick an OpenAPI version via `Literal::Openapi::OpenAPI[...]`:
+Pick an OpenAPI version via `Literal::OpenAPI[...]`:
 
 ```ruby
-Literal::Openapi::OpenAPI["3.0"].new.build_schema(ConnectionSerializer)
-Literal::Openapi::OpenAPI["3.1"].new.build_schema(ConnectionSerializer)
+Literal::OpenAPI["3.0"].new.build_schema(ConnectionSerializer)
+Literal::OpenAPI["3.1"].new.build_schema(ConnectionSerializer)
+```
+
+Or pass the adapter directly to `.openapi_schema`:
+
+```ruby
+ConnectionSerializer.openapi_schema(adapter: Literal::OpenAPI["3.1"])
 ```
 
 ### Rake task

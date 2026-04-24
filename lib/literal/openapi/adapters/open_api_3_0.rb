@@ -2,15 +2,13 @@
 
 # OpenAPI 3.0 adapter: nilable types emit `nullable: true` on the base schema.
 module Literal
-  module Openapi
+  module OpenAPI
     module Adapters
-      class OpenAPI3_0 < Literal::Openapi::Adapters::BaseAdapter
+      class OpenAPI3_0 < Literal::OpenAPI::Adapters::BaseAdapter
         def convert_nilable(type)
           inner = convert_type(type.type)
-          # A bare `$ref` with `nullable: true` is invalid OpenAPI 3.0 (the nullable
-          # is ignored because siblings to $ref are disallowed). Easy_talk works
-          # around this by emitting an `anyOf` with a null branch. Mirror that for
-          # parity.
+          # OpenAPI 3.0 disallows siblings to `$ref`, so `nullable: true` on a
+          # ref is ignored. Emit an `anyOf` with a null branch instead.
           if inner.is_a?(::Hash) && inner.keys == ["$ref"]
             { "anyOf" => [inner, { "type" => "null" }] }
           else
