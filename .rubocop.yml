@@ -12,6 +12,8 @@ AllCops:
   Exclude:
     - "vendor/**/*"
     - "tmp/**/*"
+    - "pkg/**/*"
+    - "coverage/**/*"
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes

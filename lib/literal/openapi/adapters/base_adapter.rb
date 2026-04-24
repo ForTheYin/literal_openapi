@@ -25,6 +25,25 @@ module Literal
         }.freeze
 
         def build_schema(klass)
+          # Track classes currently being built to catch reference cycles
+          # from bare (non-`_Ref`) mutually-recursive serializers. Without
+          # this, two serializers referencing each other inline blow the
+          # stack via unbounded `inline_schema` recursion.
+          @build_stack ||= []
+          if @build_stack.include?(klass)
+            raise Literal::OpenAPI::Error,
+                  "Cycle detected while inlining #{klass.inspect}. Use `_Ref(#{klass})` to emit a $ref instead."
+          end
+
+          @build_stack.push(klass)
+          begin
+            build_schema_body(klass)
+          ensure
+            @build_stack.pop
+          end
+        end
+
+        def build_schema_body(klass)
           properties = {}
           required = []
 
@@ -103,6 +122,7 @@ module Literal
           end
           result
         end
+        private :build_schema_body
 
         def convert_type(type)
           case type

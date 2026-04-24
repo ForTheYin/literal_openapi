@@ -36,11 +36,17 @@ ConnectionSerializer.openapi_schema
 
 ### Adapters
 
-Pick an OpenAPI version via `Literal::OpenAPI::OpenAPI[...]`:
+Pick an OpenAPI version via `Literal::OpenAPI[...]`:
 
 ```ruby
-Literal::OpenAPI::OpenAPI["3.0"].new.build_schema(ConnectionSerializer)
-Literal::OpenAPI::OpenAPI["3.1"].new.build_schema(ConnectionSerializer)
+Literal::OpenAPI["3.0"].new.build_schema(ConnectionSerializer)
+Literal::OpenAPI["3.1"].new.build_schema(ConnectionSerializer)
+```
+
+Or pass the adapter directly to `.openapi_schema`:
+
+```ruby
+ConnectionSerializer.openapi_schema(adapter: Literal::OpenAPI["3.1"])
 ```
 
 ### Rake task

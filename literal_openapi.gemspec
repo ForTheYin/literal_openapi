@@ -16,8 +16,8 @@ Gem::Specification.new do |spec|
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.1.0"
 
-  spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
 
   gemspec = File.basename(__FILE__)
@@ -31,5 +31,9 @@ Gem::Specification.new do |spec|
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "literal", ">= 1.0"
+  # Pessimistic pin: the adapter reaches into literal internals
+  # (Literal::Types::*, __literal_property_class__, Property#instance_variable_set
+  # for enum/format/items_enum). Bump this constraint deliberately on each
+  # literal major to re-run the spec suite against the new version.
+  spec.add_dependency "literal", "~> 1.0"
 end

@@ -14,12 +14,15 @@
 #   # => { "type" => "object", "properties" => { ... }, ... }
 #
 # The mixin:
-# 1. Extends Literal::Properties (gives the `prop` DSL)
-# 2. Includes Literal::Types (gives _Array, _Nilable, _Boolean, etc.)
-# 3. Extends Literal::OpenAPI::Types (gives _Ref)
-# 4. Overrides `prop` to accept enum:/format:/items_enum: without patching
-#    literal (strips the extras, calls super, then tags the created property).
-# 5. Exposes .openapi_schema(adapter:) for schema generation.
+# 1. Extends Literal::Properties (gives the `prop` DSL).
+# 2. Includes Literal::Types (gives _Array, _Nilable, _Boolean, etc.).
+# 3. Extends Literal::OpenAPI::Types (gives _Ref).
+# 4. Overrides `prop` to accept OpenAPI-specific kwargs (`enum:`, `format:`,
+#    `items_enum:`, `optional:`, and standard OpenAPI schema constraints
+#    like `minimum:`, `pattern:`, etc.) — strips them before forwarding to
+#    literal, then tags the created property with the OpenAPI extras and
+#    registers it in the required/optional/constraints sets.
+# 5. Exposes `.openapi_schema(adapter:)` for schema generation.
 module Literal
   module OpenAPI
     module Serializable

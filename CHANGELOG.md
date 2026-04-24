@@ -36,6 +36,19 @@
 - New template: `lib/literal/openapi/templates/swagger_config.rb.tt`
   (installable rswag config with sensible defaults).
 
+### Security / hardening
+
+- `BaseAdapter#build_schema` now tracks an in-progress stack and raises
+  `Literal::OpenAPI::Error` on a reference cycle (two serializers inlining
+  each other without `_Ref`) instead of recursing forever into a
+  `SystemStackError`.
+- `openapi:swagger_routes:install` refuses to follow a symlink at its
+  destination (`spec/support/swagger.rb`) and writes via `O_CREAT|O_EXCL`
+  so a TOCTOU race can't redirect the write.
+- Pinned the `literal` dependency pessimistically (`~> 1.0`). The adapter
+  reaches into literal internals, so a future `literal` major release
+  should be validated deliberately.
+
 ### Changed
 
 - `literal_openapi:schema` rake task emits a 5-line banner header per

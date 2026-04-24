@@ -65,4 +65,14 @@ RSpec.describe "openapi:swagger_routes:install (rake task)" do
     expect { invoke }.to raise_error(SystemExit)
     expect(dest.read).to eq("# pre-existing") # untouched
   end
+
+  it "aborts when the destination is a symlink (refuses to follow)" do
+    FileUtils.mkdir_p(dest.dirname)
+    target = tmp_root.join("victim.txt")
+    target.write("sensitive")
+    File.symlink(target.to_s, dest.to_s)
+
+    expect { invoke }.to raise_error(SystemExit)
+    expect(target.read).to eq("sensitive") # target untouched
+  end
 end

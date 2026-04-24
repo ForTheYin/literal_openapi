@@ -32,14 +32,23 @@ namespace :openapi do
     desc "Install a swagger RSpec config under spec/support/swagger.rb"
     task install: :environment do
       dest = Rails.root.join("spec/support/swagger.rb")
-      abort "#{dest.relative_path_from(Rails.root)} already exists. Delete it to regenerate." if dest.exist?
+      # Refuse to follow symlinks — on a shared dev box, a symlink at `dest`
+      # would let `FileUtils.cp` write through to its target. Treat any
+      # existing file OR symlink at `dest` as "already installed".
+      if File.symlink?(dest) || dest.exist?
+        abort "#{dest.relative_path_from(Rails.root)} already exists. Delete it to regenerate."
+      end
 
       template_path = File.expand_path(
         "../../literal/openapi/templates/swagger_config.rb.tt", __dir__
       )
 
       FileUtils.mkdir_p(dest.dirname)
-      FileUtils.cp(template_path, dest)
+      # Write via open+O_EXCL so a symlink racing between the check and the
+      # write can't redirect our bytes.
+      File.open(dest, File::WRONLY | File::CREAT | File::EXCL) do |io|
+        io.write(File.read(template_path))
+      end
 
       puts "Created #{dest.relative_path_from(Rails.root)}"
       puts ""

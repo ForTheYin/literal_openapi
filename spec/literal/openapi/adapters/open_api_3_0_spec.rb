@@ -210,6 +210,33 @@ RSpec.describe Literal::OpenAPI::Adapters::OpenAPI3_0 do
         expect(schema["properties"]["tags"]["items"]).to eq({ "type" => "string", "enum" => %w[red blue] })
       end
     end
+
+    context "with a mutually-recursive inline serializer graph" do
+      # Two classes that reference each other with bare (non-_Ref) props.
+      # Without cycle detection the adapter recurses forever and blows the
+      # stack. With cycle detection it raises a clear error naming the cycle.
+      let(:a_class) do
+        Class.new do
+          include Literal::OpenAPI::Serializable
+          def self.name = "CycleA"
+        end
+      end
+      let(:b_class) do
+        Class.new do
+          include Literal::OpenAPI::Serializable
+          def self.name = "CycleB"
+        end
+      end
+
+      before do
+        a_class.prop :b, b_class
+        b_class.prop :a, a_class
+      end
+
+      it "raises Literal::OpenAPI::Error instead of stack-overflowing" do
+        expect { adapter.build_schema(a_class) }.to raise_error(Literal::OpenAPI::Error, /Cycle detected/)
+      end
+    end
   end
 
   describe "#schema_name" do
